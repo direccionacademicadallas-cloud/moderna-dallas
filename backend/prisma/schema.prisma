@@ -1,0 +1,99 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String   @id @default(cuid())
+  email       String   @unique
+  name        String
+  googleId    String   @unique @map("google_id")
+  accessLevel Int      @map("access_level")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  createdExams     Exam[]                @relation("ExamCreator")
+  areaAssignments  UserAreaAssignment[]
+
+  @@map("users")
+}
+
+model BeautyArea {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  exams           Exam[]
+  userAssignments UserAreaAssignment[]
+
+  @@map("beauty_areas")
+}
+
+model UserAreaAssignment {
+  id         String   @id @default(cuid())
+  userId     String   @map("user_id")
+  areaId     String   @map("area_id")
+  assignedAt DateTime @default(now()) @map("assigned_at")
+
+  // Relations
+  user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  area BeautyArea @relation(fields: [areaId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, areaId])
+  @@map("user_area_assignments")
+}
+
+model Exam {
+  id          String     @id @default(cuid())
+  studentName String     @map("student_name")
+  studentId   String     @map("student_id")
+  areaId      String     @map("area_id")
+  createdBy   String     @map("created_by")
+  status      String     @default("DRAFT")
+  totalScore  Decimal    @default(0) @map("total_score")
+  maxScore    Decimal    @default(0) @map("max_score")
+  observations String?
+  createdAt   DateTime   @default(now()) @map("created_at")
+  completedAt DateTime?  @map("completed_at")
+  finalizedAt DateTime?  @map("finalized_at")
+
+  // Relations
+  area      BeautyArea     @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  creator   User           @relation("ExamCreator", fields: [createdBy], references: [id], onDelete: Restrict)
+  questions ExamQuestion[]
+
+  @@map("exams")
+}
+
+model ExamQuestion {
+  id             String       @id @default(cuid())
+  examId         String       @map("exam_id")
+  questionText   String       @map("question_text")
+  questionType   String       @map("question_type")
+  maxPoints      Decimal      @map("max_points")
+  assignedPoints Decimal?     @map("assigned_points")
+  questionOrder  Int          @map("question_order")
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  // Relations
+  exam Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@map("exam_questions")
+}
+
+// Note: Using String types with application validation for better compatibility
+// Valid ExamStatus values: "DRAFT", "COMPLETED", "FINALIZED"
+// Valid QuestionType values: "THEORETICAL", "PRACTICAL"

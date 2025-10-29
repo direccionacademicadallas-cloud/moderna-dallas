@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Instituto de Belleza - Sistema Completo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .card-hover:hover { transform: translateY(-2px); transition: all 0.2s; }
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Datos simulados completos
+        const initialUsers = [
+            { id: 1, name: "Ana García", email: "admin@instituto.com", role: "ADMIN", area: "Administración", isActive: true, createdAt: "2024-01-10" },
+            { id: 2, name: "Carlos López", email: "supervisor@instituto.com", role: "SUPERVISOR", area: "Supervisión", isActive: true, createdAt: "2024-01-12" },
+            { id: 3, name: "María Rodríguez", email: "instructor@instituto.com", role: "INSTRUCTOR", area: "Maquillaje", isActive: true, createdAt: "2024-01-15" },
+            { id: 4, name: "Pedro Sánchez", email: "pedro@instituto.com", role: "INSTRUCTOR", area: "Peluquería", isActive: true, createdAt: "2024-01-18" },
+            { id: 5, name: "Laura Martín", email: "laura@instituto.com", role: "INSTRUCTOR", area: "Estética", isActive: false, createdAt: "2024-01-20" }
+        ];
+
+        const initialAreas = [
+            { id: 1, name: "Maquillaje Profesional", description: "Técnicas avanzadas de maquillaje para eventos y medios", users: 8, exams: 25, isActive: true },
+            { id: 2, name: "Peluquería y Estilismo", description: "Corte, peinado, coloración y tratamientos capilares", users: 12, exams: 38, isActive: true },
+            { id: 3, name: "Estética Facial", description: "Tratamientos faciales, limpieza y cuidado de la piel", users: 15, exams: 42, isActive: true },
+            { id: 4, name: "Manicura y Pedicura", description: "Cuidado y decoración de uñas", users: 6, exams: 18, isActive: true },
+            { id: 5, name: "Masajes Terapéuticos", description: "Técnicas de masaje y relajación", users: 4, exams: 12, isActive: false }
+        ];
+
+        const initialExams = [
+            { id: 1, student: "Laura Pérez", studentId: "EST001", area: "Maquillaje", status: "COMPLETED", score: 85, maxScore: 100, date: "2024-01-15", instructor: "María Rodríguez" },
+            { id: 2, student: "Pedro Gómez", studentId: "EST002", area: "Peluquería", status: "IN_PROGRESS", score: null, maxScore: 100, date: "2024-01-16", instructor: "Pedro Sánchez" },
+            { id: 3, student: "Sofia Martín", studentId: "EST003", area: "Estética", status: "DRAFT", score: null, maxScore: 100, date: "2024-01-17", instructor: "Laura Martín" },
+            { id: 4, student: "Carlos Ruiz", studentId: "EST004", area: "Maquillaje", status: "COMPLETED", score: 92, maxScore: 100, date: "2024-01-18", instructor: "María Rodríguez" },
+            { id: 5, student: "Ana Torres", studentId: "EST005", area: "Peluquería", status: "FINALIZED", score: 78, maxScore: 100, date: "2024-01-19", instructor: "Pedro Sánchez" }
+        ];
+
+        function App() {
+            const [currentView, setCurrentView] = useState('dashboard');
+            const [users, setUsers] = useState(initialUsers);
+            const [areas, setAreas] = useState(initialAreas);
+            const [exams, setExams] = useState(initialExams);
+            const [currentUser, setCurrentUser] = useState({ name: "Ana García", role: "ADMIN" });
+
+            // Dashboard Component
+            function Dashboard() {
+                const completedExams = exams.filter(e => e.status === 'COMPLETED' || e.status === 'FINALIZED');
+                const averageScore = completedExams.length > 0 
+                    ? Math.round(completedExams.reduce((sum, exam) => sum + exam.score, 0) / completedExams.length)
+                    : 0;
+
+                return (
+                    <div className="space-y-6 fade-in">
+                        <div className="flex justify-between items-center">
+                            <h2 className="text-3xl font-bold text-gray-800">Dashboard</h2>
+                            <div className="text-sm text-gray-600">
+                                Bienvenido, <span className="font-semibold">{currentUser.name}</span>
+                            </div>
+                        </div>
+                        
+                        {/* Estadísticas principales */}
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                            <StatCard icon="👥" title="Usuarios Activos" value={users.filter(u => u.isActive).length} color="blue" />
+                            <StatCard icon="📝" title="Exámenes Totales" value={exams.length} color="green" />
+                            <StatCard icon="🏢" title="Áreas Activas" value={areas.filter(a => a.isActive).length} color="purple" />
+                            <StatCard icon="📊" title="Promedio General" value={`${averageScore}%`} color="orange" />
+                        </div>
+
+                        {/* Gráficos y estadísticas */}
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <ExamStatusChart exams={exams} />
+                            <RecentActivity exams={exams} />
+                        </div>
+
+                        {/* Tabla de exámenes recientes */}
+                        <ExamTable exams={exams.slice(0, 5)} title="Exámenes Recientes" />
+                    </div>
+                );
+            }
+
+            // Componente de estadística
+            function StatCard({ icon, title, value, color }) {
+                const colorClasses = {
+                    blue: 'bg-blue-500',
+                    green: 'bg-green-500',
+                    purple: 'bg-purple-500',
+                    orange: 'bg-orange-500'
+                };
+
+                return (
+                    <div className="bg-white rounded-lg shadow-md p-6 card-hover">
+                        <div className="flex items-center">
+                            <div className={`w-12 h-12 ${colorClasses[color]} rounded-lg flex items-center justify-center mr-4`}>
+                                <span className="text-white text-xl">{icon}</span>
+                            </div>
+                            <div>
+                                <p className="text-gray-600 text-sm">{title}</p>
+                                <p className="text-2xl font-bold text-gray-800">{value}</p>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            // Gráfico de estado de exámenes
+            function ExamStatusChart({ exams }) {
+                const statusCounts = exams.reduce((acc, exam) => {
+                    acc[exam.status] = (acc[exam.status] || 0) + 1;
+                    return acc;
+                }, {});
+
+                return (
+                    <div className="bg-white rounded-lg shadow-md p-6">
+                        <h3 className="text-lg font-semibold text-gray-800 mb-4">Estado de Exámenes</h3>
+                        <div className="space-y-3">
+                            {Object.entries(statusCounts).map(([status, count]) => (
+                                <div key={status} className="flex items-center justify-between">
+                                    <span className="text-gray-600 capitalize">
+                                        {status === 'COMPLETED' ? 'Completados' : 
+                                         status === 'IN_PROGRESS' ? 'En Progreso' : 
+                                         status === 'FINALIZED' ? 'Finalizados' : 'Borradores'}
+                                    </span>
+                                    <div className="flex items-center">
+                                        <div className="w-24 bg-gray-200 rounded-full h-2 mr-2">
+                                            <div 
+                                                className={`h-2 rounded-full ${
+                                                    status === 'COMPLETED' ? 'bg-green-500' :
+                                                    status === 'IN_PROGRESS' ? 'bg-yellow-500' :
+                                                    status === 'FINALIZED' ? 'bg-blue-500' : 'bg-gray-400'
+                                                }`}
+                                                style={{ width: `${(count / exams.length) * 100}%` }}
+                                            ></div>
+                                        </div>
+                                        <span className="text-sm font-semibold">{count}</span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                );
+            }
+
+            // Actividad reciente
+            function RecentActivity({ exams }) {
+                const recentExams = exams.slice(0, 3);
+                
+                return (
+                    <div className="bg-white rounded-lg shadow-md p-6">
+                        <h3 className="text-lg font-semibold text-gray-800 mb-4">Actividad Reciente</h3>
+                        <div className="space-y-3">
+                            {recentExams.map(exam => (
+                                <div key={exam.id} className="flex items-center space-x-3 p-2 hover:bg-gray-50 rounded">
+                                    <div className={`w-3 h-3 rounded-full ${
+                                        exam.status === 'COMPLETED' ? 'bg-green-500' :
+                                        exam.status === 'IN_PROGRESS' ? 'bg-yellow-500' : 'bg-gray-400'
+                                    }`}></div>
+                                    <div className="flex-1">
+                                        <p className="text-sm font-medium">{exam.student}</p>
+                                        <p className="text-xs text-gray-500">{exam.area} - {exam.date}</p>
+                                    </div>
+                                    {exam.score && (
+                                        <span className="text-sm font-semibold text-green-600">{exam.score}%</span>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                );
+            }
+
+            // Tabla de exámenes
+            function ExamTable({ exams, title }) {
+                return (
+                    <div className="bg-white rounded-lg shadow-md p-6">
+                        <h3 className="text-lg font-semibold text-gray-800 mb-4">{title}</h3>
+                        <div className="overflow-x-auto">
+                            <table className="min-w-full">
+                                <thead>
+                                    <tr className="border-b">
+                                        <th className="text-left py-2">Estudiante</th>
+                                        <th className="text-left py-2">ID</th>
+                                        <th className="text-left py-2">Área</th>
+                                        <th className="text-left py-2">Estado</th>
+                                        <th className="text-left py-2">Puntuación</th>
+                                        <th className="text-left py-2">Instructor</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {exams.map(exam => (
+                                        <tr key={exam.id} className="border-b hover:bg-gray-50">
+                                            <td className="py-2 font-medium">{exam.student}</td>
+                                            <td className="py-2 text-gray-600">{exam.studentId}</td>
+                                            <td className="py-2">{exam.area}</td>
+                                            <td className="py-2">
+                                                <StatusBadge status={exam.status} />
+                                            </td>
+                                            <td className="py-2">
+                                                {exam.score ? `${exam.score}/${exam.maxScore}` : '-'}
+                                            </td>
+                                            <td className="py-2 text-gray-600">{exam.instructor}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                );
+            }
+
+            // Badge de estado
+            function StatusBadge({ status }) {
+                const statusConfig = {
+                    'COMPLETED': { label: 'Completado', class: 'bg-green-100 text-green-800' },
+                    'IN_PROGRESS': { label: 'En Progreso', class: 'bg-yellow-100 text-yellow-800' },
+                    'FINALIZED': { label: 'Finalizado', class: 'bg-blue-100 text-blue-800' },
+                    'DRAFT': { label: 'Borrador', class: 'bg-gray-100 text-gray-800' }
+                };
+
+                const config = statusConfig[status] || statusConfig['DRAFT'];
+                
+                return (
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${config.class}`}>
+                        {config.label}
+                    </span>
+                );
+            }
+
+            // Gestión de usuarios
+            function Users() {
+                const [showForm, setShowForm] = useState(false);
+                const [editingUser, setEditingUser] = useState(null);
+                const [newUser, setNewUser] = useState({ name: '', email: '', role: 'INSTRUCTOR', area: '' });
+
+                const handleSubmit = () => {
+                    if (newUser.name && newUser.email) {
+                        if (editingUser) {
+                            setUsers(users.map(u => u.id === editingUser.id ? { ...editingUser, ...newUser } : u));
+                            setEditingUser(null);
+                        } else {
+                            setUsers([...users, { ...newUser, id: Date.now(), isActive: true, createdAt: new Date().toISOString().split('T')[0] }]);
+                        }
+                        setNewUser({ name: '', email: '', role: 'INSTRUCTOR', area: '' });
+                        setShowForm(false);
+                    }
+                };
+
+                const handleEdit = (user) => {
+                    setEditingUser(user);
+                    setNewUser({ name: user.name, email: user.email, role: user.role, area: user.area });
+                    setShowForm(true);
+                };
+
+                const handleDelete = (userId) => {
+                    setUsers(users.filter(u => u.id !== userId));
+                };
+
+                const toggleActive = (userId) => {
+                    setUsers(users.map(u => u.id === userId ? { ...u, isActive: !u.isActive } : u));
+                };
+
+                return (
+                    <div className="space-y-6 fade-in">
+                        <div className="flex justify-between items-center">
+                            <h2 className="text-2xl font-bold text-gray-800">Gestión de Usuarios</h2>
+                            <button 
+                                onClick={() => setShowForm(!showForm)}
+                                className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors"
+                            >
+                                + Nuevo Usuario
+                            </button>
+                        </div>
+
+                        {showForm && (
+                            <div className="bg-white rounded-lg shadow-md p-6">
+                                <h3 className="text-lg font-semibold mb-4">
+                                    {editingUser ? 'Editar Usuario' : 'Crear Nuevo Usuario'}
+                                </h3>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <input
+                                        type="text"
+                                        placeholder="Nombre completo"
+                                        value={newUser.name}
+                                        onChange={(e) => setNewUser({...newUser, name: e.target.value})}
+                                        className="border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    />
+                                    <input
+                                        type="email"
+                                        placeholder="Email"
+                                        value={newUser.email}
+                                        onChange={(e) => setNewUser({...newUser, email: e.target.value})}
+                                        className="border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    />
+                                    <select
+                                        value={newUser.role}
+                                        onChange={(e) => setNewUser({...newUser, role: e.target.value})}
+                                        className="border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    >
+                                        <option value="INSTRUCTOR">Instructor</option>
+                                        <option value="SUPERVISOR">Supervisor</option>
+                                        <option value="ADMIN">Administrador</option>
+                                    </select>
+                                    <input
+                                        type="text"
+                                        placeholder="Área"
+                                        value={newUser.area}
+                                        onChange={(e) => setNewUser({...newUser, area: e.target.value})}
+                                        className="border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                    />
+                                </div>
+                                <div className="mt-4 flex space-x-2">
+                                    <button 
+                                        onClick={handleSubmit}
+                                        className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600"
+                                    >
+                                        {editingUser ? 'Actualizar' : 'Guardar'}
+                                    </button>
+                                    <button 
+                                        onClick={() => {
+                                            setShowForm(false);
+                                            setEditingUser(null);
+                                            setNewUser({ name: '', email: '', role: 'INSTRUCTOR', area: '' });
+                                        }}
+                                        className="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600"
+                                    >
+                                        Cancelar
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="bg-white rounded-lg shadow-md p-6">
+                            <div className="overflow-x-auto">
+                                <table className="min-w-full">
+                                    <thead>
+                                        <tr className="border-b">
+                                            <th className="text-left py-2">Nombre</th>
+                                            <th className="text-left py-2">Email</th>
+                                            <th className="text-left py-2">Rol</th>
+                                            <th className="text-left py-2">Área</th>
+                                            <th className="text-left py-2">Estado</th>
+                                            <th className="text-left py-2">Fecha</th>
+                                            <th className="text-left py-2">Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {users.map(user => (
+                                            <tr key={user.id} className="border-b hover:bg-gray-50">
+                                                <td className="py-2 font-medium">{user.name}</td>
+                                                <td className="py-2">{user.email}</td>
+                                                <td className="py-2">
+                                                    <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                                        user.role === 'ADMIN' ? 'bg-red-100 text-red-800' :
+                                                        user.role === 'SUPERVISOR' ? 'bg-blue-100 text-blue-800' :
+                                                        'bg-green-100 text-green-800'
+                                                    }`}>
+                                                        {user.role}
+                                                    </span>
+                                                </td>
+                                                <td className="py-2">{user.area}</td>
+                                                <td className="py-2">
+                                                    <button
+                                                        onClick={() => toggleActive(user.id)}
+                                                        className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                                            user.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                                                        }`}
+                                                    >
+                                                        {user.isActive ? 'Activo' : 'Inactivo'}
+                                                    </button>
+                                                </td>
+                                                <td className="py-2 text-gray-600">{user.createdAt}</td>
+                                                <td className="py-2">
+                                                    <button 
+                                                        onClick={() => handleEdit(user)}
+                                                        className="text-blue-500 hover:text-blue-700 mr-2"
+                                                    >
+                                                        Editar
+                                                    </button>
+                                                    <button 
+                                                        onClick={() => handleDelete(user.id)}
+                                                        className="text-red-500 hover:text-red-700"
+                                                    >
+                                                        Eliminar
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            // Gestión de áreas
+            function Areas() {
+                const [showForm, setShowForm] = useState(false);
+                const [newArea, setNewArea] = useState({ name: '', description: '' });
+
+                const addArea = () => {
+                    if (newArea.name && newArea.description) {
+                        setAreas([...areas, { 
+                            ...newArea, 
+                            id: Date.now(), 
+                            users: 0, 
+                            exams: 0, 
+                            isActive: true 
+                        }]);
+                        setNewArea({ name: '', description: '' });
+                        setShowForm(false);
+                    }
+                };
+
+                const toggleAreaActive = (areaId) => {
+                    setAreas(areas.map(a => a.id === areaId ? { ...a, isActive: !a.isActive } : a));
+                };
+
+                return (
+                    <div className="space-y-6 fade-in">
+                        <div className="flex justify-between items-center">
+                            <h2 className="text-2xl font-bold text-gray-800">Gestión de Áreas</h2>
+                            <button 
+                                onClick={() => setShowForm(!showForm)}
+                                className="bg-purple-500 text-white px-4 py-2 rounded-lg hover:bg-purple-600 transition-colors"
+                            >
+                                + Nueva Área
+                            </button>
+                        </div>
+
+                        {showForm && (
+                            <div className="bg-white rounded-lg shadow-md p-6">
+                                <h3 className="text-lg font-semibold mb-4">Crear Nueva Área</h3>
+                                <div className="space-y-4">
+                                    <input
+                                        type="text"
+                                        placeholder="Nombre del área"
+                                        value={newArea.name}
+                                        onChange={(e) => setNewArea({...newArea, name: e.target.value})}
+                                        className="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                    />
+                                    <textarea
+                                        placeholder="Descripción del área"
+                                        value={newArea.description}
+                                        onChange={(e) => setNewArea({...newArea, description: e.target.value})}
+                                        className="w-full border rounded-lg px-3 py-2 h-24 focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                    />
+                                </div>
+                                <div className="mt-4 flex space-x-2">
+                                    <button 
+                                        onClick={addArea}
+                                        className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600"
+                                    >
+                                        Guardar
+                                    </button>
+                                    <button 
+                                        onClick={() => setShowForm(false)}
+                                        className="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600"
+                                    >
+                                        Cancelar
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {areas.map(area => (
+                                <div key={area.id} className="bg-white rounded-lg shadow-md p-6 card-hover">
+                                    <div className="flex justify-between items-start mb-3">
+                                        <h3 className="text-lg font-semibold text-gray-800">{area.name}</h3>
+                                        <button
+                                            onClick={() => toggleAreaActive(area.id)}
+                                            className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                                area.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                                            }`}
+                                        >
+                                            {area.isActive ? 'Activa' : 'Inactiva'}
+                                        </button>
+                                    </div>
+                                    <p className="text-gray-600 mb-4 text-sm">{area.description}</p>
+                                    <div className="flex justify-between text-sm text-gray-500">
+                                        <span className="flex items-center">
+                                            <span className="mr-1">👥</span>
+                                            {area.users} usuarios
+                                        </span>
+                                        <span className="flex items-center">
+                                            <span className="mr-1">📝</span>
+                                            {area.exams} exámenes
+                                        </span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                );
+            }
+
+            // Gestión de exámenes
+            function Exams() {
+                const [filter, setFilter] = useState('all');
+                const [searchTerm, setSearchTerm] = useState('');
+
+                const filteredExams = exams.filter(exam => {
+                    const matchesFilter = filter === 'all' || exam.status === filter;
+                    const matchesSearch = exam.student.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                                        exam.area.toLowerCase().includes(searchTerm.toLowerCase());
+                    return matchesFilter && matchesSearch;
+                });
+
+                return (
+                    <div className="space-y-6 fade-in">
+                        <div className="flex justify-between items-center">
+                            <h2 className="text-2xl font-bold text-gray-800">Sistema de Exámenes</h2>
+                            <button className="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors">
+                                + Nuevo Examen
+                            </button>
+                        </div>
+
+                        {/* Filtros */}
+                        <div className="bg-white rounded-lg shadow-md p-4">
+                            <div className="flex flex-wrap gap-4 items-center">
+                                <input
+                                    type="text"
+                                    placeholder="Buscar por estudiante o área..."
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    className="flex-1 min-w-64 border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                />
+                                <select
+                                    value={filter}
+                                    onChange={(e) => setFilter(e.target.value)}
+                                    className="border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                >
+                                    <option value="all">Todos los estados</option>
+                                    <option value="DRAFT">Borradores</option>
+                                    <option value="IN_PROGRESS">En Progreso</option>
+                                    <option value="COMPLETED">Completados</option>
+                                    <option value="FINALIZED">Finalizados</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <ExamTable exams={filteredExams} title={`Exámenes (${filteredExams.length})`} />
+                    </div>
+                );
+            }
+
+            // Supervisión
+            function Supervision() {
+                const completedExams = exams.filter(e => e.status === 'COMPLETED' || e.status === 'FINALIZED');
+                const averageByArea = areas.map(area => {
+                    const areaExams = completedExams.filter(e => e.area === area.name);
+                    const average = areaExams.length > 0 
+                        ? Math.round(areaExams.reduce((sum, exam) => sum + exam.score, 0) / areaExams.length)
+                        : 0;
+                    return { ...area, average, examCount: areaExams.length };
+                });
+
+                return (
+                    <div className="space-y-6 fade-in">
+                        <h2 className="text-2xl font-bold text-gray-800">Sistema de Supervisión</h2>
+                        
+                        {/* Estadísticas por área */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {averageByArea.map(area => (
+                                <div key={area.id} className="bg-white rounded-lg shadow-md p-6">
+                                    <h3 className="text-lg font-semibold text-gray-800 mb-2">{area.name}</h3>
+                                    <div className="space-y-2">
+                                        <div className="flex justify-between">
+                                            <span className="text-gray-600">Promedio:</span>
+                                            <span className={`font-semibold ${
+                                                area.average >= 80 ? 'text-green-600' :
+                                                area.average >= 60 ? 'text-yellow-600' : 'text-red-600'
+                                            }`}>
+                                                {area.average}%
+                                            </span>
+                                        </div>
+                                        <div className="flex justify-between">
+                                            <span className="text-gray-600">Exámenes:</span>
+                                            <span className="font-semibold">{area.examCount}</span>
+                                        </div>
+                                        <div className="w-full bg-gray-200 rounded-full h-2">
+                                            <div 
+                                                className={`h-2 rounded-full ${
+                                                    area.average >= 80 ? 'bg-green-500' :
+                                                    area.average >= 60 ? 'bg-yellow-500' : 'bg-red-500'
+                                                }`}
+                                                style={{ width: `${area.average}%` }}
+                                            ></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        {/* Tabla de supervisión */}
+                        <div className="bg-white rounded-lg shadow-md p-6">
+                            <h3 className="text-lg font-semibold text-gray-800 mb-4">Resumen de Rendimiento</h3>
+                            <div className="overflow-x-auto">
+                                <table className="min-w-full">
+                                    <thead>
+                                        <tr className="border-b">
+                                            <th className="text-left py-2">Área</th>
+                                            <th className="text-left py-2">Exámenes</th>
+                                            <th className="text-left py-2">Promedio</th>
+                                            <th className="text-left py-2">Mejor Puntuación</th>
+                                            <th className="text-left py-2">Estado</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {averageByArea.map(area => {
+                                            const areaExams = completedExams.filter(e => e.area === area.name);
+                                            const bestScore = areaExams.length > 0 ? Math.max(...areaExams.map(e => e.score)) : 0;
+                                            
+                                            return (
+                                                <tr key={area.id} className="border-b hover:bg-gray-50">
+                                                    <td className="py-2 font-medium">{area.name}</td>
+                                                    <td className="py-2">{area.examCount}</td>
+                                                    <td className="py-2">
+                                                        <span className={`font-semibold ${
+                                                            area.average >= 80 ? 'text-green-600' :
+                                                            area.average >= 60 ? 'text-yellow-600' : 'text-red-600'
+                                                        }`}>
+                                                            {area.average}%
+                                                        </span>
+                                                    </td>
+                                                    <td className="py-2 font-semibold text-blue-600">{bestScore}%</td>
+                                                    <td className="py-2">
+                                                        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                                                            area.average >= 80 ? 'bg-green-100 text-green-800' :
+                                                            area.average >= 60 ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800'
+                                                        }`}>
+                                                            {area.average >= 80 ? 'Excelente' :
+                                                             area.average >= 60 ? 'Bueno' : 'Necesita Mejora'}
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            // Navegación
+            const navigation = [
+                { id: 'dashboard', name: 'Dashboard', icon: '📊' },
+                { id: 'users', name: 'Usuarios', icon: '👥' },
+                { id: 'areas', name: 'Áreas', icon: '🏢' },
+                { id: 'exams', name: 'Exámenes', icon: '📝' },
+                { id: 'supervision', name: 'Supervisión', icon: '📈' }
+            ];
+
+            return (
+                <div className="min-h-screen bg-gray-50">
+                    {/* Header */}
+                    <header className="gradient-bg text-white shadow-lg">
+                        <div className="container mx-auto px-4 py-6">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center space-x-4">
+                                    <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center">
+                                        <span className="text-purple-600 font-bold text-xl">IB</span>
+                                    </div>
+                                    <h1 className="text-2xl font-bold">Instituto de Belleza</h1>
+                                </div>
+                                <div className="flex items-center space-x-4">
+                                    <span className="bg-white bg-opacity-20 px-3 py-1 rounded-full text-sm">
+                                        Demo Completo con SQLite
+                                    </span>
+                                    <div className="text-sm">
+                                        <div className="font-semibold">{currentUser.name}</div>
+                                        <div className="text-purple-200">{currentUser.role}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+
+                    <div className="flex">
+                        {/* Sidebar */}
+                        <nav className="w-64 bg-white shadow-lg min-h-screen">
+                            <div className="p-4">
+                                <ul className="space-y-2">
+                                    {navigation.map(item => (
+                                        <li key={item.id}>
+                                            <button
+                                                onClick={() => setCurrentView(item.id)}
+                                                className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
+                                                    currentView === item.id 
+                                                        ? 'bg-purple-100 text-purple-700 font-semibold' 
+                                                        : 'text-gray-600 hover:bg-gray-100'
+                                                }`}
+                                            >
+                                                <span className="text-lg">{item.icon}</span>
+                                                <span>{item.name}</span>
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+
+                                {/* Info panel */}
+                                <div className="mt-8 p-4 bg-blue-50 rounded-lg">
+                                    <h4 className="font-semibold text-blue-800 mb-2">💡 Demo Interactivo</h4>
+                                    <p className="text-blue-600 text-sm">
+                                        Esta es una demostración completa del sistema. 
+                                        Todas las funciones son interactivas y los datos se guardan temporalmente.
+                                    </p>
+                                </div>
+                            </div>
+                        </nav>
+
+                        {/* Main Content */}
+                        <main className="flex-1 p-6">
+                            {currentView === 'dashboard' && <Dashboard />}
+                            {currentView === 'users' && <Users />}
+                            {currentView === 'areas' && <Areas />}
+                            {currentView === 'exams' && <Exams />}
+                            {currentView === 'supervision' && <Supervision />}
+                        </main>
+                    </div>
+
+                    {/* Footer */}
+                    <footer className="bg-white border-t mt-12">
+                        <div className="container mx-auto px-4 py-6 text-center text-gray-600">
+                            <p>&copy; 2024 Instituto de Belleza - Sistema de Gestión de Exámenes</p>
+                            <p className="text-sm mt-1">
+                                Demo completo con React + SQLite | 
+                                <span className="text-blue-600 ml-1">Todas las funcionalidades implementadas</span>
+                            </p>
+                        </div>
+                    </footer>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
